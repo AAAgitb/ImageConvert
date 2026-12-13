@@ -2,9 +2,11 @@ from PIL import Image
 from PIL.ExifTags import GPSTAGS, IFD
 from PIL import UnidentifiedImageError
 from enum import Enum
-import re
+from pathlib import Path
 
 JPEG_QUALITY = 100
+KEEP_METADATA = False
+OUTPUT_FORMAT = ["JPG", "PNG"]
 
 class Status(Enum):
     SUCCESS = 1
@@ -14,14 +16,18 @@ class Status(Enum):
     NOT_FOUND = 5
     OTHER_ERROR = 6
 
-def convert(source_path: str, extension: str):
-    if not source_path:
+def convert(path: Path, extension: str):
+    if not path.exists():
         return Status.NOT_FOUND
+
+    if extension not in OUTPUT_FORMAT:
+        return Status.INVALID_FORMAT
+    
     #TODO: check for duplicate
     # return Status.DUPLICATE_FILE
 
     try:
-        output = Image.open(source_path)
+        output = Image.open(path)
     except FileNotFoundError:
         return Status.NOT_FOUND
     except UnidentifiedImageError:
@@ -29,24 +35,22 @@ def convert(source_path: str, extension: str):
     except Exception as e:
         return Status.OTHER_ERROR
 
-    PATTERN = re.compile(r"[^\\/]+(?=\.[^\\/]+$)|[^\\/]+$") #catch file name from full path without extension
-    match = PATTERN.search(source_path)
-    output_name = match.group(0) if match else "ImageConvertOutput"
+    output_name = path.stem
 
-    return save_img(output, False, output_name, extension)
+    return save_img(output, KEEP_METADATA, output_name, extension)
 
-def save_img(img: Image, hasMetadata: bool, name: str, format: str):
-    exif_bytes = img.getexif().tobytes() if hasMetadata else None
+def save_img(img: Image, keep_metadata: bool, name: str, format: str):
+    exif_bytes = img.getexif().tobytes() if keep_metadata else None
 
     newImg = img.copy() #faster than getdata
-    if format == "JPEG" and newImg.mode in {"RGBA", "P", "LA"}:
+    if format == "JPG" and newImg.mode in {"RGBA", "P", "LA"}:
             newImg = newImg.convert("RGB")
 
     save_options: dict[str, object] = {}
-    if hasMetadata:
+    if keep_metadata:
         save_options["exif"] = exif_bytes
 
-    if format == "JPEG":
+    if format == "JPG":
          save_options["quality"] = JPEG_QUALITY
          save_options["subsampling"] = 0
          

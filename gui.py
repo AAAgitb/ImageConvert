@@ -2,22 +2,27 @@ import tkinter
 from tkinter import ttk
 from tkinter import filedialog
 from images import convert, Status
+from pathlib import Path
+from images import OUTPUT_FORMAT
 
-def bootstrap(source_path, extension):
-    msg = convert(source_path=source_path, extension=extension)
+def bootstrap(source_path_str, extension):
+    if not source_path_str:
+        return "File not found or invalid path"
+    
+    path = Path(source_path_str)
+    msg = convert(path=path, extension=extension)
     if msg is Status.SUCCESS:
         return "Success"
     elif msg is Status.DUPLICATE_FILE:
         return "File with same name already exist in output directory"
     elif msg is Status.INVALID_FORMAT:
-        return "The input image format is not supported"
+        return "The input or output image format is not supported"
     elif msg is Status.NOT_FOUND:
         return "File not found"
     else:
         return "An error occurred"
 
 class gui(ttk.Frame):
-    output_option = ["PNG", "JPEG"]
     output_select = ""
     img_path = ""
 
@@ -34,7 +39,7 @@ class gui(ttk.Frame):
     def pick_file(self):
         self.img_path = filedialog.askopenfilename(
             title="Select a file",
-            filetypes=[("PNG files", "*.png"), ("JPEG files", "*.jpg"), ("All files", "*.*")],
+            filetypes=[("All files", "*.*")],
         )
         if not self.img_path:
             return
@@ -44,7 +49,7 @@ class gui(ttk.Frame):
         self.status_label = tkinter.Label(self, text="Select an Image")
         self.open_button = tkinter.Button(self, text="Open", command=self.pick_file)
         self.display_file_name = tkinter.Label(self, text="No file")
-        self.comb = ttk.Combobox(self, values=self.output_option, state="readonly")
+        self.comb = ttk.Combobox(self, values=OUTPUT_FORMAT, state="readonly")
         self.comb.set("Convert to")
         self.comb.pack(pady=4)
         self.start_button = tkinter.Button(self, text="Convert", command=self.run)
